@@ -1,0 +1,24 @@
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Virtual environment
+.venv/
+
+# Package metadata
+*.egg-info/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Development tools
+.ruff_cache/
+.mypy_cache/
+
+# Environment variables
+.env
+
+# Market data cache
+data/cache/
