@@ -78,7 +78,7 @@ def performance_metrics(
     """Compute performance statistics of a portfolio value series."""
 
     if not isinstance(values, pd.Series):
-        raise ValueError("values must be a pandas Series.")  
+        raise ValueError("values must be a pandas Series.")  # noqa: TRY004
 
     if len(values) < 3:
         raise ValueError("values must contain at least 3 points.")
@@ -116,3 +116,57 @@ def performance_metrics(
         "sharpe": float(sharpe),
         "max_drawdown": float(np.min(v / np.maximum.accumulate(v) - 1.0)),
     }
+
+
+def out_of_sample_backtest(
+    prices: pd.DataFrame,
+    split_date: str,
+    risk_free_rate: float,
+    periods_per_year: int = 252,
+    max_weights: NDArray[np.float64] | None = None,
+    rebalance_every: int | None = 21,
+    transaction_cost: float = 0.0,
+    initial_capital: float = 10_000.0,
+) -> pd.DataFrame:
+    """Optimize on prices before split_date, then backtest after it.
+
+    Weights are chosen with analyze_prices on the training period only
+    (dates < split_date) and evaluated on the test period (dates >= split_date),
+    which the optimizer never saw. Returns one row per strategy with the
+    expected return / volatility from training and the realized metrics
+    from the test period.
+    """
+    from ..pipeline import analyze_prices
+
+    prices = clean_prices(prices)
+    split = pd.Timestamp(split_date)
+
+    train = prices.loc[prices.index < split]
+    test = prices.loc[prices.index >= split]
+
+    if len(train) < 3 or len(test) < 3:
+        raise ValueError(
+            "split_date must leave at least 3 dates on each side "
+            f"(got {len(train)} before and {len(test)} after)."
+        )
+
+    table = analyze_prices(train, risk_free_rate, periods_per_year, max_weights)
+
+    rows = {}
+    for strategy in table.index:
+        weights = table.loc[strategy, prices.columns].to_numpy(dtype=np.float64)
+        values = backtest_portfolio(
+            test,
+            weights,
+            initial_capital=initial_capital,
+            rebalance_every=rebalance_every,
+            transaction_cost=transaction_cost,
+        )
+        realized = performance_metrics(values, risk_free_rate, periods_per_year)
+        rows[strategy] = {
+            "expected_return": float(table.loc[strategy, "return"]),
+            "expected_volatility": float(table.loc[strategy, "volatility"]),
+            **realized,
+        }
+
+    return pd.DataFrame.from_dict(rows, orient="index")

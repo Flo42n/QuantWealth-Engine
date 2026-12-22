@@ -4,7 +4,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quantwealth.backtest.backtest import backtest_portfolio, performance_metrics
+from quantwealth.backtest.backtest import (
+    backtest_portfolio,
+    out_of_sample_backtest,
+    performance_metrics,
+)
+from quantwealth.pipeline import analyze_prices
 
 TICKERS = ["VT", "IEF", "GLD"]
 WEIGHTS = np.array([0.5, 0.3, 0.2])
@@ -368,3 +373,96 @@ def test_metrics_invalid_values_raise(values) -> None:
 def test_metrics_invalid_parameters_raise(kwargs: dict) -> None:
     with pytest.raises(ValueError):
         performance_metrics(_series([100.0, 101.0, 102.0]), **kwargs)
+
+
+# =============================================================================
+# out_of_sample_backtest
+# =============================================================================
+
+SPLIT = "2020-09-01"  # roughly in the middle of the 300-day fixture
+STRATEGIES = ["min_variance", "max_sharpe"] + [f"profile_{i}" for i in range(1, 6)]
+OOS_COLUMNS = [
+    "expected_return",
+    "expected_volatility",
+    "total_return",
+    "annualized_return",
+    "volatility",
+    "sharpe",
+    "max_drawdown",
+]
+
+
+def test_oos_table_structure(prices: pd.DataFrame) -> None:
+    table = out_of_sample_backtest(prices, SPLIT, 0.01)
+    assert list(table.index) == STRATEGIES
+    assert list(table.columns) == OOS_COLUMNS
+    assert all(dtype == np.float64 for dtype in table.dtypes)
+
+
+def test_oos_expected_values_come_from_training_only(prices: pd.DataFrame) -> None:
+    train = prices.loc[prices.index < pd.Timestamp(SPLIT)]
+    expected = analyze_prices(train, 0.01)
+    table = out_of_sample_backtest(prices, SPLIT, 0.01)
+    np.testing.assert_allclose(table["expected_return"], expected["return"], rtol=1e-12)
+    np.testing.assert_allclose(
+        table["expected_volatility"], expected["volatility"], rtol=1e-12
+    )
+
+
+def test_oos_realized_values_come_from_test_only(prices: pd.DataFrame) -> None:
+    split = pd.Timestamp(SPLIT)
+    train = prices.loc[prices.index < split]
+    test = prices.loc[prices.index >= split]
+    weights = analyze_prices(train, 0.01).loc["profile_3", TICKERS].to_numpy()
+    values = backtest_portfolio(
+        test, weights, rebalance_every=21, transaction_cost=0.002
+    )
+    expected = performance_metrics(values, 0.01)
+
+    table = out_of_sample_backtest(prices, SPLIT, 0.01, transaction_cost=0.002)
+
+    for key, value in expected.items():
+        assert table.loc["profile_3", key] == pytest.approx(value, rel=1e-12)
+
+
+def test_oos_test_period_does_not_influence_weights(prices: pd.DataFrame) -> None:
+    # Changing prices after the split must not change the "expected" columns.
+    shocked = prices.copy()
+    after = shocked.index >= pd.Timestamp(SPLIT)
+    # A steady slide (not a constant factor, which would leave returns unchanged).
+    shocked.loc[after, "VT"] = shocked.loc[after, "VT"] * np.linspace(
+        1.0, 0.5, after.sum()
+    )
+    base = out_of_sample_backtest(prices, SPLIT, 0.01)
+    moved = out_of_sample_backtest(shocked, SPLIT, 0.01)
+    pd.testing.assert_series_equal(base["expected_return"], moved["expected_return"])
+    assert not np.allclose(base["total_return"], moved["total_return"])
+
+
+def test_oos_passes_max_weights(prices: pd.DataFrame) -> None:
+    capped = out_of_sample_backtest(prices, SPLIT, 0.01, max_weights=np.full(3, 0.5))
+    uncapped = out_of_sample_backtest(prices, SPLIT, 0.01)
+    train = prices.loc[prices.index < pd.Timestamp(SPLIT)]
+    expected = analyze_prices(train, 0.01, max_weights=np.full(3, 0.5))
+    np.testing.assert_allclose(
+        capped["expected_return"], expected["return"], rtol=1e-12
+    )
+    assert not np.allclose(capped["expected_return"], uncapped["expected_return"])
+
+
+def test_oos_split_is_applied_after_cleaning(prices: pd.DataFrame) -> None:
+    shuffled = prices.sample(frac=1.0, random_state=0)
+    pd.testing.assert_frame_equal(
+        out_of_sample_backtest(shuffled, SPLIT, 0.01),
+        out_of_sample_backtest(prices, SPLIT, 0.01),
+    )
+
+
+@pytest.mark.parametrize(
+    "split_date", ["2019-01-01", "2030-01-01", "2020-01-02", "2021-02-24"]
+)
+def test_oos_split_leaving_too_few_dates_raises(
+    prices: pd.DataFrame, split_date: str
+) -> None:
+    with pytest.raises(ValueError):
+        out_of_sample_backtest(prices, split_date, 0.01)
