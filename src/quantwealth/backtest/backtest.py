@@ -4,7 +4,7 @@ from numpy.typing import NDArray
 
 from ..data.market_data import clean_prices
 from ..portfolio.metrics import simple_returns
-
+from ..pipeline import analyze_prices
 _WEIGHT_TOLERANCE = 1e-8
 
 
@@ -128,15 +128,7 @@ def out_of_sample_backtest(
     transaction_cost: float = 0.0,
     initial_capital: float = 10_000.0,
 ) -> pd.DataFrame:
-    """Optimize on prices before split_date, then backtest after it.
-
-    Weights are chosen with analyze_prices on the training period only
-    (dates < split_date) and evaluated on the test period (dates >= split_date),
-    which the optimizer never saw. Returns one row per strategy with the
-    expected return / volatility from training and the realized metrics
-    from the test period.
-    """
-    from ..pipeline import analyze_prices
+    """Optimize on prices before split_date, then backtest after it."""
 
     prices = clean_prices(prices)
     split = pd.Timestamp(split_date)

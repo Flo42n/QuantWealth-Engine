@@ -12,7 +12,8 @@ dependencies = [
     "numpy",
     "pandas",
     "scipy",
-    "yfinance"
+    "yfinance",
+    "matplotlib"
 ]
 
 [project.optional-dependencies]

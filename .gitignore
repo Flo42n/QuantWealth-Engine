@@ -22,3 +22,7 @@ htmlcov/
 
 # Market data cache
 data/cache/
+
+# Tests
+/*.png
+scrath*.py
