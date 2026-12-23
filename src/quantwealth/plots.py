@@ -1,11 +1,51 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.ticker import PercentFormatter
 from numpy.typing import NDArray
 
 from .portfolio.optimizer import efficient_frontier
+
+
+def _place_strategy_labels(
+    ax: Axes,
+    names: list[str],
+    xs: NDArray[np.float64],
+    ys: NDArray[np.float64],
+    fontsize: float = 10,
+) -> None:
+    """Write strategy names above-left of their points, stacked so they never overlap."""
+
+    to_data = ax.transData.inverted()
+    points = ax.transData.transform(np.column_stack([xs, ys]))
+
+    pixels_per_point = ax.figure.dpi / 72
+    line_height = 1.4 * fontsize * pixels_per_point
+    shift = 8 * pixels_per_point
+    char_width = 0.6 * fontsize * pixels_per_point
+
+    last_y = -np.inf
+    for i in np.argsort(points[:, 1]):
+        px, py = points[i]
+        label_y = max(py + shift, last_y + line_height)
+        last_y = label_y
+
+        fits_left = px - shift - char_width * len(names[i]) > ax.bbox.x0
+        label_x = px - shift if fits_left else px + shift
+        moved = label_y - py > 2 * shift
+
+        ax.annotate(
+            names[i],
+            xy=(xs[i], ys[i]),
+            xytext=tuple(to_data.transform((label_x, label_y))),
+            textcoords="data",
+            ha="right" if fits_left else "left",
+            va="center",
+            fontsize=fontsize,
+            arrowprops={"arrowstyle": "-", "color": "grey", "lw": 0.6} if moved else None,
+        )
 
 
 def plot_efficient_frontier(
@@ -28,11 +68,19 @@ def plot_efficient_frontier(
     ax.scatter(assets_volatility, expected_returns, color="grey")
 
     for ticker, x, y in zip(tickers, assets_volatility, expected_returns):
-        ax.annotate(ticker, (x, y))
+        ax.annotate(
+            ticker, (x, y), xytext=(6, -6), textcoords="offset points",
+            va="top", color="dimgrey",
+        )
 
-    ax.scatter(table["volatility"], table["return"], color="red")
-    for name, x, y in zip(table.index, table["volatility"], table["return"]):
-        ax.annotate(name, (x, y), xytext=(6, 6), textcoords="offset points")
+    ax.scatter(table["volatility"], table["return"], color="red", zorder=3)
+    ax.margins(x=0.08, y=0.15)
+    _place_strategy_labels(
+        ax,
+        list(table.index),
+        table["volatility"].to_numpy(dtype=float),
+        table["return"].to_numpy(dtype=float),
+    )
 
     ax.grid(alpha=0.3)
 
