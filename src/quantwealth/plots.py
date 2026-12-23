@@ -44,7 +44,9 @@ def _place_strategy_labels(
             ha="right" if fits_left else "left",
             va="center",
             fontsize=fontsize,
-            arrowprops={"arrowstyle": "-", "color": "grey", "lw": 0.6} if moved else None,
+            arrowprops={"arrowstyle": "-", "color": "grey", "lw": 0.6}
+            if moved
+            else None,
         )
 
 
@@ -69,8 +71,12 @@ def plot_efficient_frontier(
 
     for ticker, x, y in zip(tickers, assets_volatility, expected_returns):
         ax.annotate(
-            ticker, (x, y), xytext=(6, -6), textcoords="offset points",
-            va="top", color="dimgrey",
+            ticker,
+            (x, y),
+            xytext=(6, -6),
+            textcoords="offset points",
+            va="top",
+            color="dimgrey",
         )
 
     ax.scatter(table["volatility"], table["return"], color="red", zorder=3)

@@ -22,8 +22,9 @@ def _compound_value(
 @pytest.fixture
 def paths() -> np.ndarray:
     """20 years, 10,000 € + 200 €/month, 9.5% / 11.6% (profile_3), fixed seed."""
-    return simulate_wealth(10_000, 200, 0.095, 0.116, years=20,
-                           n_simulations=10_000, seed=0)
+    return simulate_wealth(
+        10_000, 200, 0.095, 0.116, years=20, n_simulations=10_000, seed=0
+    )
 
 
 # =============================================================================
@@ -31,6 +32,7 @@ def paths() -> np.ndarray:
 # =============================================================================
 
 # --- Shape and basic structure ---------------------------------------------
+
 
 @pytest.mark.parametrize("years, n_sims", [(1, 1), (1, 50), (5, 200), (20, 10)])
 def test_shape(years: int, n_sims: int) -> None:
@@ -53,6 +55,7 @@ def test_all_values_finite(paths: np.ndarray) -> None:
 
 # --- Deterministic case (volatility = 0) -----------------------------------
 
+
 @pytest.mark.parametrize(
     "initial, contribution, annual_return, years",
     [
@@ -67,8 +70,9 @@ def test_all_values_finite(paths: np.ndarray) -> None:
 def test_zero_volatility_matches_compound_interest(
     initial: float, contribution: float, annual_return: float, years: int
 ) -> None:
-    wealth = simulate_wealth(initial, contribution, annual_return, 0.0, years,
-                             n_simulations=3, seed=0)
+    wealth = simulate_wealth(
+        initial, contribution, annual_return, 0.0, years, n_simulations=3, seed=0
+    )
     expected = _compound_value(initial, contribution, annual_return, years * 12)
     np.testing.assert_allclose(wealth[:, -1], expected, rtol=1e-12)
 
@@ -97,6 +101,7 @@ def test_nothing_invested_stays_zero() -> None:
 
 # --- Randomness and reproducibility ----------------------------------------
 
+
 def test_same_seed_gives_same_paths() -> None:
     a = simulate_wealth(10_000, 200, 0.08, 0.15, 10, 500, seed=123)
     b = simulate_wealth(10_000, 200, 0.08, 0.15, 10, 500, seed=123)
@@ -115,6 +120,7 @@ def test_paths_differ_from_each_other(paths: np.ndarray) -> None:
 
 # --- Statistical properties ----------------------------------------------
 
+
 def test_mean_matches_deterministic_value(paths: np.ndarray) -> None:
     # Returns are independent with mean mu/12, so E[W_T] equals the
     # deterministic compound value. 10,000 paths give ~1% precision.
@@ -130,8 +136,9 @@ def test_median_below_mean(paths: np.ndarray) -> None:
 
 def test_monthly_returns_have_expected_moments() -> None:
     # Without contributions, W[t+1] / W[t] - 1 recovers the drawn returns.
-    wealth = simulate_wealth(1_000, 0, 0.12, 0.24, years=50,
-                             n_simulations=2_000, seed=7)
+    wealth = simulate_wealth(
+        1_000, 0, 0.12, 0.24, years=50, n_simulations=2_000, seed=7
+    )
     monthly = wealth[:, 1:] / wealth[:, :-1] - 1
     assert monthly.mean() == pytest.approx(0.12 / 12, abs=5e-4)
     assert monthly.std(ddof=1) == pytest.approx(0.24 / np.sqrt(12), rel=0.01)
@@ -140,7 +147,7 @@ def test_monthly_returns_have_expected_moments() -> None:
 def test_more_volatility_widens_distribution() -> None:
     low = simulate_wealth(10_000, 200, 0.08, 0.05, 20, 5_000, seed=0)[:, -1]
     high = simulate_wealth(10_000, 200, 0.08, 0.25, 20, 5_000, seed=0)[:, -1]
-    spread = lambda x: np.percentile(x, 95) - np.percentile(x, 5)  # noqa: E731
+    spread = lambda x: np.percentile(x, 95) - np.percentile(x, 5)
     assert spread(high) > spread(low)
 
 
@@ -152,8 +159,13 @@ def test_higher_contribution_increases_wealth() -> None:
 
 # --- Input validation -------------------------------------------------------
 
-VALID = dict(initial_capital=10_000, monthly_contribution=200,
-             expected_return=0.08, volatility=0.15, years=10)
+VALID = {
+    "initial_capital": 10_000,
+    "monthly_contribution": 200,
+    "expected_return": 0.08,
+    "volatility": 0.15,
+    "years": 10,
+}
 
 
 @pytest.mark.parametrize(
@@ -190,6 +202,7 @@ def test_negative_expected_return_is_allowed() -> None:
 # =============================================================================
 # summarize_simulation
 # =============================================================================
+
 
 def test_summary_keys_without_target(paths: np.ndarray) -> None:
     assert set(summarize_simulation(paths)) == STATS_KEYS
@@ -249,8 +262,10 @@ def test_probability_bounds(paths: np.ndarray, target: float, expected: float) -
 
 
 def test_probability_decreases_with_target(paths: np.ndarray) -> None:
-    probs = [summarize_simulation(paths, t)["probability_target"]
-             for t in (100_000, 200_000, 300_000, 400_000)]
+    probs = [
+        summarize_simulation(paths, t)["probability_target"]
+        for t in (100_000, 200_000, 300_000, 400_000)
+    ]
     assert probs == sorted(probs, reverse=True)
 
 
@@ -285,15 +300,16 @@ def test_invalid_target_raises(paths: np.ndarray, target: float) -> None:
 @pytest.mark.parametrize(
     "wealth",
     [
-        np.array([100.0, 110.0, 120.0]),     # 1-D
-        np.zeros((0, 5)),                     # no path
-        np.zeros((5, 1)),                     # no simulated month
-        np.zeros((2, 3, 4)),                  # 3-D
+        np.array([100.0, 110.0, 120.0]),  # 1-D
+        np.zeros((0, 5)),  # no path
+        np.zeros((5, 1)),  # no simulated month
+        np.zeros((2, 3, 4)),  # 3-D
     ],
 )
 def test_invalid_wealth_shape_raises(wealth: np.ndarray) -> None:
     with pytest.raises(ValueError):
         summarize_simulation(wealth)
+
 
 @pytest.mark.parametrize("bad", [np.nan, np.inf])
 def test_non_finite_wealth_raises(bad: float) -> None:

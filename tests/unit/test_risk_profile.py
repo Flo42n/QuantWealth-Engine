@@ -11,9 +11,16 @@ from quantwealth.portfolio.risk_profile import (
 )
 
 
-@pytest.mark.parametrize("tolerance, expected", [
-    (1, 16.0), (2, 8.0), (3, 4.0), (4, 2.0), (5, 1.0),
-])
+@pytest.mark.parametrize(
+    "tolerance, expected",
+    [
+        (1, 16.0),
+        (2, 8.0),
+        (3, 4.0),
+        (4, 2.0),
+        (5, 1.0),
+    ],
+)
 def test_risk_tolerance_mapping(tolerance, expected):
     aversion = risk_tolerance_to_aversion(tolerance)
     assert aversion == pytest.approx(expected)
@@ -36,7 +43,9 @@ def market():
 def test_risk_based_portfolio_matches_optimizer(market, tolerance, aversion, caps):
     returns, covariance = market
     weights = risk_based_portfolio(returns, covariance, tolerance, max_weights=caps)
-    expected = mean_variance_utility_portfolio(returns, covariance, aversion, max_weights=caps)
+    expected = mean_variance_utility_portfolio(
+        returns, covariance, aversion, max_weights=caps
+    )
     assert_allclose(weights, expected, atol=1e-8, rtol=0)
     assert weights.shape == (2,)
     assert np.all(np.isfinite(weights))
@@ -53,7 +62,9 @@ def test_risk_tolerance_changes_allocation(market):
     assert_allclose(conservative, [0.3125, 0.6875], atol=1e-6, rtol=0)
     assert_allclose(aggressive, [1.0, 0.0], atol=1e-6, rtol=0)
     assert aggressive @ returns > conservative @ returns
-    assert aggressive @ covariance @ aggressive > conservative @ covariance @ conservative
+    assert (
+        aggressive @ covariance @ aggressive > conservative @ covariance @ conservative
+    )
 
 
 def test_allocation_caps_propagated(market):

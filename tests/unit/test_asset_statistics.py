@@ -35,6 +35,7 @@ def _expected_statistics(
 
 # --- Shapes and types -------------------------------------------------------
 
+
 def test_output_shapes(prices: pd.DataFrame) -> None:
     mean, cov, vol = compute_asset_statistics(prices)
     assert mean.shape == (3,)
@@ -56,10 +57,12 @@ def test_integer_prices_are_accepted(prices: pd.DataFrame) -> None:
 
 # --- Numerical correctness ---------------------------------------------------
 
+
 def test_hand_computed_two_asset_example() -> None:
     index = pd.date_range("2024-01-01", periods=3, freq="B")
-    prices = pd.DataFrame({"A": [100.0, 110.0, 99.0], "B": [50.0, 50.0, 55.0]},
-                          index=index)
+    prices = pd.DataFrame(
+        {"A": [100.0, 110.0, 99.0], "B": [50.0, 50.0, 55.0]}, index=index
+    )
     # Returns: A = [0.10, -0.10], B = [0.00, 0.10]
     mean, cov, vol = compute_asset_statistics(prices, periods_per_year=1)
     np.testing.assert_allclose(mean, [0.0, 0.05], atol=1e-12)
@@ -118,6 +121,7 @@ def test_column_order_is_preserved(prices: pd.DataFrame) -> None:
 
 # --- Single asset ------------------------------------------------------------
 
+
 def test_single_asset_covariance_is_2d(prices: pd.DataFrame) -> None:
     mean, cov, vol = compute_asset_statistics(prices[["VT"]])
     assert mean.shape == (1,)
@@ -128,10 +132,12 @@ def test_single_asset_covariance_is_2d(prices: pd.DataFrame) -> None:
 
 # --- Cleaning is applied -----------------------------------------------------
 
+
 def test_unsorted_dates_give_same_result(prices: pd.DataFrame) -> None:
     shuffled = prices.iloc[[3, 0, 4, 1, 2]]
-    for actual, expected in zip(compute_asset_statistics(shuffled),
-                                compute_asset_statistics(prices)):
+    for actual, expected in zip(
+        compute_asset_statistics(shuffled), compute_asset_statistics(prices)
+    ):
         np.testing.assert_allclose(actual, expected, rtol=1e-12)
 
 
@@ -163,6 +169,7 @@ def test_negative_price_raises(prices: pd.DataFrame) -> None:
 
 
 # --- periods_per_year validation --------------------------------------------
+
 
 @pytest.mark.parametrize("periods_per_year", [0, -1, -252])
 def test_non_positive_periods_raise(

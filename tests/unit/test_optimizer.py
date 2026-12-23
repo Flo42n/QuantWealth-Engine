@@ -8,7 +8,6 @@ from numpy.testing import assert_allclose
 
 from quantwealth.portfolio import optimizer as opt
 
-
 ATOL = 1e-6
 
 
@@ -33,10 +32,13 @@ def assert_feasible(weights, n_assets, caps=None):
     assert np.sum(weights) == pytest.approx(1.0, abs=1e-8, rel=0)
 
 
-@pytest.mark.parametrize("caps, expected", [
-    (None, [0.25, 0.75]),
-    (np.array([0.7, 0.6]), [0.4, 0.6]),
-])
+@pytest.mark.parametrize(
+    "caps, expected",
+    [
+        (None, [0.25, 0.75]),
+        (np.array([0.7, 0.6]), [0.4, 0.6]),
+    ],
+)
 def test_minimum_variance(market, caps, expected):
     _, covariance, _ = market
     weights = opt.minimum_variance_portfolio(covariance, caps)
@@ -44,11 +46,14 @@ def test_minimum_variance(market, caps, expected):
     assert_allclose(weights, expected, atol=ATOL, rtol=0)
 
 
-@pytest.mark.parametrize("caps, expected", [
-    (None, [0.6, 0.4]),
-    (np.array([0.7, 0.6]), [0.6, 0.4]),
-    (np.array([0.5, 0.8]), [0.5, 0.5]),
-])
+@pytest.mark.parametrize(
+    "caps, expected",
+    [
+        (None, [0.6, 0.4]),
+        (np.array([0.7, 0.6]), [0.6, 0.4]),
+        (np.array([0.5, 0.8]), [0.5, 0.5]),
+    ],
+)
 def test_maximum_sharpe(market, caps, expected):
     returns, covariance, _ = market
     weights = opt.maximum_sharpe_portfolio(returns, covariance, 0.02, caps)
@@ -64,11 +69,14 @@ def test_maximum_sharpe(market, caps, expected):
     assert achieved >= grid_sharpe.max() - 1e-8
 
 
-@pytest.mark.parametrize("target, expected", [
-    (0.076, [0.4, 0.6]),
-    (0.082, [0.55, 0.45]),
-    (0.088, [0.7, 0.3]),
-])
+@pytest.mark.parametrize(
+    "target, expected",
+    [
+        (0.076, [0.4, 0.6]),
+        (0.082, [0.55, 0.45]),
+        (0.088, [0.7, 0.3]),
+    ],
+)
 def test_target_return(market, target, expected):
     returns, covariance, caps = market
     weights = opt.target_return_portfolio(returns, covariance, target, caps)
@@ -94,11 +102,14 @@ def test_invalid_target_return(market, target):
         opt.target_return_portfolio(returns, covariance, target, caps)
 
 
-@pytest.mark.parametrize("aversion, expected", [
-    (0.0, [0.7, 0.3]),
-    (4.0, [0.5, 0.5]),
-    (16.0, [0.4, 0.6]),
-])
+@pytest.mark.parametrize(
+    "aversion, expected",
+    [
+        (0.0, [0.7, 0.3]),
+        (4.0, [0.5, 0.5]),
+        (16.0, [0.4, 0.6]),
+    ],
+)
 def test_mean_variance_utility(market, aversion, expected):
     returns, covariance, caps = market
     weights = opt.mean_variance_utility_portfolio(returns, covariance, aversion, caps)
@@ -129,20 +140,25 @@ def test_invalid_risk_free_rate(market, rate):
 
 def test_negative_risk_free_rate(market):
     returns, covariance, caps = market
-    assert_feasible(opt.maximum_sharpe_portfolio(returns, covariance, -0.01, caps), 2, caps)
+    assert_feasible(
+        opt.maximum_sharpe_portfolio(returns, covariance, -0.01, caps), 2, caps
+    )
 
 
-@pytest.mark.parametrize("returns, caps, expected", [
-    ([0.10, 0.06], None, (0.06, 0.10)),
-    ([0.10, 0.06], [0.7, 0.6], (0.076, 0.088)),
-    ([0.10, 0.06, 0.14], [0.7, 0.6, 0.3], (0.076, 0.112)),
-    ([0.10, 0.06], [0.5, 0.5], (0.08, 0.08)),
-    ([-0.10, -0.05], None, (-0.10, -0.05)),
-    ([0.10, 0.10], None, (0.10, 0.10)),
-    ([0.10, 0.06], [0.0, 1.0], (0.06, 0.06)),
-    ([0.10], None, (0.10, 0.10)),
-    ([0.10, 0.20, 0.30], [0.3, 0.6, 0.1], (0.18, 0.18)),
-])
+@pytest.mark.parametrize(
+    "returns, caps, expected",
+    [
+        ([0.10, 0.06], None, (0.06, 0.10)),
+        ([0.10, 0.06], [0.7, 0.6], (0.076, 0.088)),
+        ([0.10, 0.06, 0.14], [0.7, 0.6, 0.3], (0.076, 0.112)),
+        ([0.10, 0.06], [0.5, 0.5], (0.08, 0.08)),
+        ([-0.10, -0.05], None, (-0.10, -0.05)),
+        ([0.10, 0.10], None, (0.10, 0.10)),
+        ([0.10, 0.06], [0.0, 1.0], (0.06, 0.06)),
+        ([0.10], None, (0.10, 0.10)),
+        ([0.10, 0.20, 0.30], [0.3, 0.6, 0.1], (0.18, 0.18)),
+    ],
+)
 def test_feasible_return_range(returns, caps, expected):
     result = opt._feasible_return_range(
         np.array(returns), None if caps is None else np.array(caps)
@@ -161,7 +177,9 @@ def test_efficient_frontier(market):
     assert weights.shape == (7, 2)
     assert_allclose(frontier_returns, np.linspace(0.076, 0.088, 7), atol=1e-8, rtol=0)
     assert_allclose(weights @ returns, frontier_returns, atol=1e-8, rtol=0)
-    expected_volatilities = np.sqrt(np.einsum("ij,jk,ik->i", weights, covariance, weights))
+    expected_volatilities = np.sqrt(
+        np.einsum("ij,jk,ik->i", weights, covariance, weights)
+    )
     assert_allclose(volatilities, expected_volatilities, atol=1e-8, rtol=0)
     assert np.all(np.diff(volatilities) >= -1e-8)
     assert_allclose(weights[0], [0.4, 0.6], atol=ATOL, rtol=0)
@@ -177,44 +195,67 @@ def test_invalid_frontier_points(market, n_points):
         opt.efficient_frontier(returns, covariance, n_points=n_points)
 
 
-@pytest.mark.parametrize("caps", [
-    np.array([0.4, 0.4]), np.array([1.1, 0.5]), np.array([-0.1, 1.0]),
-    np.array([np.nan, 1.0]), np.array([np.inf, 1.0]), np.array([1.0]),
-    np.array([[0.7, 0.6]]),
-])
+@pytest.mark.parametrize(
+    "caps",
+    [
+        np.array([0.4, 0.4]),
+        np.array([1.1, 0.5]),
+        np.array([-0.1, 1.0]),
+        np.array([np.nan, 1.0]),
+        np.array([np.inf, 1.0]),
+        np.array([1.0]),
+        np.array([[0.7, 0.6]]),
+    ],
+)
 def test_invalid_allocation_caps(market, caps):
     _, covariance, _ = market
     with pytest.raises(ValueError):
         opt.minimum_variance_portfolio(covariance, caps)
 
 
-@pytest.mark.parametrize("returns", [
-    np.array(0.1), np.array([]), np.array([[0.1, 0.2]]),
-    np.array([np.nan, 0.1]), np.array([np.inf, 0.1]),
-])
+@pytest.mark.parametrize(
+    "returns",
+    [
+        np.array(0.1),
+        np.array([]),
+        np.array([[0.1, 0.2]]),
+        np.array([np.nan, 0.1]),
+        np.array([np.inf, 0.1]),
+    ],
+)
 def test_invalid_expected_returns(returns):
     with pytest.raises(ValueError):
         opt._validate_expected_returns(returns)
 
 
-@pytest.mark.parametrize("covariance", [
-    np.array([]), np.array([0.04, 0.02]), np.empty((0, 0)),
-    np.ones((2, 3)), np.array([[np.nan]]), np.array([[np.inf]]),
-    np.array([[0.04, 0.01], [0.02, 0.09]]),
-    np.array([[-0.04, 0.0], [0.0, 0.09]]),
-    np.array([[0.01, 0.02], [0.02, 0.01]]),
-])
+@pytest.mark.parametrize(
+    "covariance",
+    [
+        np.array([]),
+        np.array([0.04, 0.02]),
+        np.empty((0, 0)),
+        np.ones((2, 3)),
+        np.array([[np.nan]]),
+        np.array([[np.inf]]),
+        np.array([[0.04, 0.01], [0.02, 0.09]]),
+        np.array([[-0.04, 0.0], [0.0, 0.09]]),
+        np.array([[0.01, 0.02], [0.02, 0.01]]),
+    ],
+)
 def test_invalid_covariance(covariance):
     with pytest.raises(ValueError):
         opt.minimum_variance_portfolio(covariance)
 
 
-@pytest.mark.parametrize("name, args", [
-    ("maximum_sharpe_portfolio", (0.02,)),
-    ("target_return_portfolio", (0.08,)),
-    ("mean_variance_utility_portfolio", (4.0,)),
-    ("efficient_frontier", (5,)),
-])
+@pytest.mark.parametrize(
+    "name, args",
+    [
+        ("maximum_sharpe_portfolio", (0.02,)),
+        ("target_return_portfolio", (0.08,)),
+        ("mean_variance_utility_portfolio", (4.0,)),
+        ("efficient_frontier", (5,)),
+    ],
+)
 def test_public_optimizers_reject_invalid_dimensions(name, args):
     function = getattr(opt, name)
     with pytest.raises(ValueError):
@@ -281,10 +322,14 @@ def test_singular_frontier_uses_highest_return_minimum_variance(market):
     assert_allclose(r, np.full(4, 0.088), atol=1e-8, rtol=0)
     assert_allclose(v, np.full(4, 0.2), atol=1e-8, rtol=0)
     assert_allclose(w, np.tile([0.7, 0.3], (4, 1)), atol=ATOL, rtol=0)
-    assert_feasible(opt.maximum_sharpe_portfolio(returns, covariance, 0.02, caps), 2, caps)
+    assert_feasible(
+        opt.maximum_sharpe_portfolio(returns, covariance, 0.02, caps), 2, caps
+    )
 
 
-@pytest.mark.parametrize("covariance", [np.zeros((2, 2)), np.array([[0.04, -0.04], [-0.04, 0.04]])])
+@pytest.mark.parametrize(
+    "covariance", [np.zeros((2, 2)), np.array([[0.04, -0.04], [-0.04, 0.04]])]
+)
 def test_maximum_sharpe_rejects_feasible_zero_volatility(market, covariance):
     returns, _, _ = market
     with pytest.raises(ValueError, match="volatility"):
@@ -308,10 +353,17 @@ def test_covariance_roundoff_repair():
     assert np.array_equal(original, before)
 
 
-@pytest.mark.parametrize("weights", [
-    np.array([1.0]), np.array([np.nan, 0.5]), np.array([np.inf, 0.0]),
-    np.array([-0.1, 1.1]), np.array([0.8, 0.2]), np.array([0.4, 0.4]),
-])
+@pytest.mark.parametrize(
+    "weights",
+    [
+        np.array([1.0]),
+        np.array([np.nan, 0.5]),
+        np.array([np.inf, 0.0]),
+        np.array([-0.1, 1.1]),
+        np.array([0.8, 0.2]),
+        np.array([0.4, 0.4]),
+    ],
+)
 def test_invalid_optimizer_weights(weights):
     with pytest.raises(RuntimeError):
         opt._validate_optimized_weights(weights, 2, np.array([0.7, 0.6]))
@@ -319,29 +371,40 @@ def test_invalid_optimizer_weights(weights):
 
 def test_solver_failure_is_reported(monkeypatch, market):
     _, covariance, _ = market
-    monkeypatch.setattr(opt, "minimize", lambda **kwargs: SimpleNamespace(
-        success=False, message="Synthetic solver failure"
-    ))
+    monkeypatch.setattr(
+        opt,
+        "minimize",
+        lambda **kwargs: SimpleNamespace(
+            success=False, message="Synthetic solver failure"
+        ),
+    )
     with pytest.raises(RuntimeError, match="Synthetic solver failure"):
         opt.minimum_variance_portfolio(covariance)
 
 
-@pytest.mark.parametrize("kind, residual", [("eq", 0.1), ("ineq", -0.1), ("eq", np.nan)])
+@pytest.mark.parametrize(
+    "kind, residual", [("eq", 0.1), ("ineq", -0.1), ("eq", np.nan)]
+)
 def test_extra_constraints_checked_after_solver_success(monkeypatch, kind, residual):
-    monkeypatch.setattr(opt, "minimize", lambda **kwargs: SimpleNamespace(
-        success=True, x=np.array([0.5, 0.5])
-    ))
+    monkeypatch.setattr(
+        opt,
+        "minimize",
+        lambda **kwargs: SimpleNamespace(success=True, x=np.array([0.5, 0.5])),
+    )
     with pytest.raises(RuntimeError, match="constraint"):
         opt._optimize_portfolio(
-            objective=lambda w: float(w @ w), n_assets=2,
+            objective=lambda w: float(w @ w),
+            n_assets=2,
             extra_constraints=[{"type": kind, "fun": lambda w: residual}],
         )
 
 
 def test_invalid_weights_rejected_even_when_solver_reports_success(monkeypatch, market):
     _, covariance, caps = market
-    monkeypatch.setattr(opt, "minimize", lambda **kwargs: SimpleNamespace(
-        success=True, x=np.array([0.9, 0.1])
-    ))
+    monkeypatch.setattr(
+        opt,
+        "minimize",
+        lambda **kwargs: SimpleNamespace(success=True, x=np.array([0.9, 0.1])),
+    )
     with pytest.raises(RuntimeError, match="allocation limits"):
         opt.minimum_variance_portfolio(covariance, caps)

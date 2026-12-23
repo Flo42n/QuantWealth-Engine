@@ -27,6 +27,7 @@ def prices() -> pd.DataFrame:
 
 # --- analyze_prices ----------------------------------------------------------
 
+
 def test_analyze_prices_returns_full_table(prices: pd.DataFrame) -> None:
     table = analyze_prices(prices, RISK_FREE_RATE)
     assert isinstance(table, pd.DataFrame)
@@ -70,6 +71,7 @@ def test_analyze_prices_rejects_bad_prices(prices: pd.DataFrame) -> None:
 
 # --- analyze_tickers (download replaced, no internet) -----------------------
 
+
 def test_analyze_tickers_uses_downloaded_prices(
     monkeypatch: pytest.MonkeyPatch, prices: pd.DataFrame
 ) -> None:
@@ -81,7 +83,9 @@ def test_analyze_tickers_uses_downloaded_prices(
 
     monkeypatch.setattr("quantwealth.pipeline.download_prices", fake_download)
 
-    table = analyze_tickers(["vt", "ief", "gld"], "2023-01-01", "2024-01-01", RISK_FREE_RATE)
+    table = analyze_tickers(
+        ["vt", "ief", "gld"], "2023-01-01", "2024-01-01", RISK_FREE_RATE
+    )
 
     assert calls == [(["vt", "ief", "gld"], "2023-01-01", "2024-01-01")]
     assert list(table.columns) == TICKERS + METRICS
@@ -97,10 +101,16 @@ def test_analyze_tickers_forwards_options(
     caps = np.full(3, 0.5)
 
     table = analyze_tickers(
-        TICKERS, "2023-01-01", "2024-01-01", RISK_FREE_RATE,
-        periods_per_year=12, max_weights=caps,
+        TICKERS,
+        "2023-01-01",
+        "2024-01-01",
+        RISK_FREE_RATE,
+        periods_per_year=12,
+        max_weights=caps,
     )
-    expected = analyze_prices(prices, RISK_FREE_RATE, periods_per_year=12, max_weights=caps)
+    expected = analyze_prices(
+        prices, RISK_FREE_RATE, periods_per_year=12, max_weights=caps
+    )
 
     pd.testing.assert_frame_equal(table, expected)
 

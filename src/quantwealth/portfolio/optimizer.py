@@ -60,7 +60,11 @@ def _validate_covariance(
     covariance: NDArray[np.float64],
 ) -> NDArray[np.float64]:
     """Validate covariance and repair only roundoff-level asymmetry or negativity."""
-    if (covariance.ndim != 2 or covariance.size == 0 or covariance.shape[0] != covariance.shape[1]):
+    if (
+        covariance.ndim != 2
+        or covariance.size == 0
+        or covariance.shape[0] != covariance.shape[1]
+    ):
         raise ValueError("Covariance must be a non-empty 2D square matrix.")
 
     if not np.all(np.isfinite(covariance)):
@@ -149,7 +153,13 @@ def _optimize_portfolio(
 
     initial_weights, bounds = _prepare_allocation(n_assets, max_weights)
 
-    constraints = [{"type": "eq", "fun": lambda w: np.sum(w) - 1.0, "jac": lambda w: np.ones_like(w),}]
+    constraints = [
+        {
+            "type": "eq",
+            "fun": lambda w: np.sum(w) - 1.0,
+            "jac": lambda w: np.ones_like(w),
+        }
+    ]
 
     if extra_constraints is not None:
         constraints.extend(extra_constraints)
@@ -224,7 +234,7 @@ def minimum_variance_portfolio(
     covariance = _validate_covariance(covariance)
 
     scale = float(np.max(np.abs(covariance))) or 1.0
-    
+
     return _optimize_portfolio(
         objective=portfolio_variance,
         n_assets=covariance.shape[0],
@@ -285,7 +295,9 @@ def maximum_sharpe_portfolio(
     min_scaled_variance = portfolio_variance(min_weights, covariance / scale)
 
     if min_scaled_variance <= _FEASIBILITY_TOLERANCE:
-        raise ValueError("Sharpe optimization does not support feasible zero or near-zero volatility.")
+        raise ValueError(
+            "Sharpe optimization does not support feasible zero or near-zero volatility."
+        )
 
     return _optimize_portfolio(
         objective=_negative_sharpe_ratio,
@@ -313,9 +325,7 @@ def _feasible_return_range(
     max_accumulated_return = 0.0
     sorted_returns_index = np.argsort(expected_returns)
 
-    for min_index, max_index in zip(
-        sorted_returns_index, sorted_returns_index[::-1]
-    ):
+    for min_index, max_index in zip(sorted_returns_index, sorted_returns_index[::-1]):
         if min_remaining_capital <= 0.0 and max_remaining_capital <= 0.0:
             break
 
@@ -375,14 +385,21 @@ def target_return_portfolio(
             n_assets=n_assets,
             args=(covariance / scale,),
             max_weights=max_weights,
-            extra_constraints=[{
-                "type": "eq",
-                "fun": lambda w: portfolio_return(w, expected_returns) - feasible_target,
-                "jac": lambda w: expected_returns,
-            }],
+            extra_constraints=[
+                {
+                    "type": "eq",
+                    "fun": lambda w: (
+                        portfolio_return(w, expected_returns) - feasible_target
+                    ),
+                    "jac": lambda w: expected_returns,
+                }
+            ],
         )
 
-    if abs(portfolio_return(weights, expected_returns) - target_return) > _WEIGHT_TOLERANCE:
+    if (
+        abs(portfolio_return(weights, expected_returns) - target_return)
+        > _WEIGHT_TOLERANCE
+    ):
         raise RuntimeError("Optimized portfolio does not achieve the target return.")
 
     return weights
@@ -419,8 +436,8 @@ def efficient_frontier(
     scale = float(np.max(np.abs(covariance))) or 1.0
     eigenvalues, eigenvectors = np.linalg.eigh(covariance / scale)
 
-    rank_tolerance = np.finfo(np.float64).eps * n_assets * max(
-        1.0, float(np.max(eigenvalues))
+    rank_tolerance = (
+        np.finfo(np.float64).eps * n_assets * max(1.0, float(np.max(eigenvalues)))
     )
 
     positive = eigenvalues > rank_tolerance
@@ -452,13 +469,13 @@ def efficient_frontier(
             atol=_WEIGHT_TOLERANCE,
         ):
             raise RuntimeError("Frontier tie-break changed minimum-variance exposure.")
-        
+
         if (
             portfolio_return(tie_break.x, expected_returns)
             < portfolio_return(min_weights, expected_returns) - _WEIGHT_TOLERANCE
         ):
             raise RuntimeError("Frontier tie-break reduced the expected return.")
-        
+
         min_weights = tie_break.x
 
     begin = portfolio_return(min_weights, expected_returns)

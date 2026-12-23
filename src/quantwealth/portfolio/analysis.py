@@ -42,7 +42,6 @@ def compare_portfolios(
     rows = []
 
     for name, weights in strategies.items():
-
         port_return = portfolio_return(weights, expected_returns)
         volatility = portfolio_volatility(weights, covariance)
         sharpe = sharpe_ratio(port_return, volatility, risk_free_rate)

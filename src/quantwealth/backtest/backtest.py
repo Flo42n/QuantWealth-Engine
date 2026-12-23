@@ -3,8 +3,9 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from ..data.market_data import clean_prices
-from ..portfolio.metrics import simple_returns
 from ..pipeline import analyze_prices
+from ..portfolio.metrics import simple_returns
+
 _WEIGHT_TOLERANCE = 1e-8
 
 
@@ -78,7 +79,7 @@ def performance_metrics(
     """Compute performance statistics of a portfolio value series."""
 
     if not isinstance(values, pd.Series):
-        raise ValueError("values must be a pandas Series.")  # noqa: TRY004
+        raise ValueError("values must be a pandas Series.")
 
     if len(values) < 3:
         raise ValueError("values must contain at least 3 points.")

@@ -50,6 +50,7 @@ def table(expected_returns: np.ndarray, covariance: np.ndarray) -> pd.DataFrame:
 
 # --- Structure ---------------------------------------------------------------
 
+
 def test_returns_dataframe(table: pd.DataFrame) -> None:
     assert isinstance(table, pd.DataFrame)
 
@@ -73,6 +74,7 @@ def test_all_values_are_finite_floats(table: pd.DataFrame) -> None:
 
 # --- Weights -----------------------------------------------------------------
 
+
 def test_weights_sum_to_one(table: pd.DataFrame) -> None:
     np.testing.assert_allclose(table[TICKERS].sum(axis=1), 1.0, atol=1e-8)
 
@@ -93,6 +95,7 @@ def test_max_weights_are_respected(
 
 
 # --- Metrics -----------------------------------------------------------------
+
 
 def test_metrics_match_metrics_module(
     table: pd.DataFrame, expected_returns: np.ndarray, covariance: np.ndarray
@@ -128,10 +131,15 @@ def test_higher_profile_takes_more_risk_for_more_return(table: pd.DataFrame) -> 
 
 # --- Inputs ------------------------------------------------------------------
 
+
 def test_inputs_are_not_modified(
     expected_returns: np.ndarray, covariance: np.ndarray
 ) -> None:
-    mu_copy, cov_copy, tickers_copy = expected_returns.copy(), covariance.copy(), TICKERS.copy()
+    mu_copy, cov_copy, tickers_copy = (
+        expected_returns.copy(),
+        covariance.copy(),
+        TICKERS.copy(),
+    )
     compare_portfolios(expected_returns, covariance, TICKERS, RISK_FREE_RATE)
     np.testing.assert_array_equal(expected_returns, mu_copy)
     np.testing.assert_array_equal(covariance, cov_copy)
@@ -150,7 +158,9 @@ def test_duplicate_tickers_raise(
     expected_returns: np.ndarray, covariance: np.ndarray
 ) -> None:
     with pytest.raises(ValueError):
-        compare_portfolios(expected_returns, covariance, ["A", "A", "C"], RISK_FREE_RATE)
+        compare_portfolios(
+            expected_returns, covariance, ["A", "A", "C"], RISK_FREE_RATE
+        )
 
 
 def test_wrong_max_weights_shape_raises(
@@ -158,5 +168,9 @@ def test_wrong_max_weights_shape_raises(
 ) -> None:
     with pytest.raises(ValueError):
         compare_portfolios(
-            expected_returns, covariance, TICKERS, RISK_FREE_RATE, max_weights=np.ones(2)
+            expected_returns,
+            covariance,
+            TICKERS,
+            RISK_FREE_RATE,
+            max_weights=np.ones(2),
         )
