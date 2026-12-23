@@ -110,11 +110,7 @@ def plot_wealth_projection(
     if target is not None:
         ax.axhline(y=target, color="red", linestyle="--", label="Target")
 
-    axis = 0
-    if wealth.shape == (241, 10000):
-        axis = 1
-
-    p_5, p_50, p_95 = np.percentile(wealth, [5, 50, 95], axis=axis)
+    p_5, p_50, p_95 = np.percentile(wealth, [5, 50, 95], axis=0)
 
     x = np.arange(wealth.shape[1]) / 12
     ax.plot(x, p_50, color="blue", label="Median")

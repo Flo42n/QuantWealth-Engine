@@ -131,7 +131,7 @@ def test_download_asks_for_adjusted_prices_and_dates(fake_yahoo):
     assert (call["start"], call["end"]) == (START, END)
 
 
-@pytest.mark.parametrize("tickers", [[], ["VT", 3], ["VT", "  "], ["VT", "vt"]])
+@pytest.mark.parametrize("tickers", ["VT", [], ["VT", 3], ["VT", "  "], ["VT", "vt"]])
 def test_download_rejects_bad_tickers_without_calling_yahoo(fake_yahoo, tickers):
     with pytest.raises(ValueError):
         download_prices(tickers, START, END)

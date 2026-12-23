@@ -14,7 +14,11 @@ from ..portfolio.metrics import (
 def download_prices(tickers: list[str], start: str, end: str) -> pd.DataFrame:
     """Download historical adjusted closing prices."""
 
-    if not tickers or any(not isinstance(ticker, str) for ticker in tickers):
+    if (
+        isinstance(tickers, str)
+        or not tickers
+        or any(not isinstance(ticker, str) for ticker in tickers)
+    ):
         raise ValueError("Tickers must be a non-empty list of strings.")
 
     tickers = [ticker.strip().upper() for ticker in tickers]
