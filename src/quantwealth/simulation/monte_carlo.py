@@ -49,7 +49,7 @@ def summarize_simulation(
 ) -> dict[str, float]:
     """Summarize final wealth distribution and target probability."""
 
-    if target is not None and (not np.isfinite(target) or target < 0) :
+    if target is not None and (not np.isfinite(target) or target <= 0) :
         raise ValueError("If given, target must be finite and positive.")
 
     wealth = np.asarray(wealth, dtype=np.float64)
@@ -57,7 +57,8 @@ def summarize_simulation(
         raise ValueError(
             "wealth must be a 2-D array with at least one path and two time steps."
         )
-    
+    if not np.all(np.isfinite(wealth)):
+        raise ValueError("All values of wealth must be finite.")
     final_capital = wealth[:,-1]
 
     stat = dict()

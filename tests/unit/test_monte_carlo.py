@@ -276,7 +276,7 @@ def test_input_is_not_modified(paths: np.ndarray) -> None:
     np.testing.assert_array_equal(paths, original)
 
 
-@pytest.mark.parametrize("target", [-1.0, np.inf, -np.inf, np.nan])
+@pytest.mark.parametrize("target", [0.0, -1.0, np.inf, -np.inf, np.nan])
 def test_invalid_target_raises(paths: np.ndarray, target: float) -> None:
     with pytest.raises(ValueError):
         summarize_simulation(paths, target)
@@ -294,3 +294,9 @@ def test_invalid_target_raises(paths: np.ndarray, target: float) -> None:
 def test_invalid_wealth_shape_raises(wealth: np.ndarray) -> None:
     with pytest.raises(ValueError):
         summarize_simulation(wealth)
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf])
+def test_non_finite_wealth_raises(bad: float) -> None:
+    wealth = np.array([[10_000.0, 20_000.0], [10_000.0, bad]])
+    with pytest.raises(ValueError):
+        summarize_simulation(wealth, target=15_000)
