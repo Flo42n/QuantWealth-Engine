@@ -111,7 +111,7 @@ This is an educational project, not investment advice.
 python -m pytest
 ```
 
-The suite has 371 tests. They use synthetic prices and a fake Yahoo Finance, so they run offline.
+The suite has more than 370 tests. They use synthetic prices and a fake Yahoo Finance, so they run offline.
 
 ## Project structure
 
